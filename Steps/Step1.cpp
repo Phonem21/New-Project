@@ -8,6 +8,7 @@ using namespace std;
 
 int main()
 {
+    // a
     ifstream file("build/sheet_bg.rgb", ios::binary); //dosya okuması
     if(!file) //dosya açık mı değil mi kontrolü
     {
