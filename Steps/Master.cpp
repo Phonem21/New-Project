@@ -1,10 +1,64 @@
+/*
+g++ Steps/Master.cpp -o build/master.exe
+.\build\master.exe
+ffmpeg -y -i build/cikti.ppm build/cikti.png
+*/
+
+
 #include <iostream>
 #include <fstream>
 #include <string>
 #include <vector>
 #include <cstdint>
-//
+
 using namespace std;
+
+struct System
+{
+    int xStart, xEnd, trebleY, bassY;
+};
+
+vector<System> idk = {
+    {330, 1155, 231, 312},
+    {330, 1155, 385, 466},
+    {330, 1155, 538, 620},
+    {330, 1155, 692, 773},
+    {330, 1155, 846, 927}
+};
+
+void detect_staves(const vector<uint8_t>& pixels)
+{
+    for(int y=0; y<1079; y++)
+    {   
+        bool staffLine = false;
+        int blackPixelCount = 0;
+        for(int x=0; x<1439; x++)
+        {   
+            int idx = (y * 1440 + x) * 3;
+            if(pixels[idx]<128 && pixels[idx+1]<128 && pixels[idx+2]<128) blackPixelCount++;
+            if(blackPixelCount>600) staffLine = true;
+        }
+        if(staffLine) cout<<y<<endl;
+    }   
+}
+
+void detect_x(const vector<uint8_t>& pixels)
+{
+    for(int x=0; x<1439; x++)
+    {   
+        bool lineX = false;
+        int blackPixelCount = 0;
+        for(int y=0; y<1079; y++)
+        {   
+            int idx = (y * 1440 + x) * 3;
+            if(pixels[idx]<128 && pixels[idx+1]<128 && pixels[idx+2]<128) blackPixelCount++;
+            if(blackPixelCount>120) lineX = true;
+        }
+        if(lineX) cout<<x<<endl;
+    }   
+}
+
+
 
 void set_pixel(vector<uint8_t>& pixels, int x, int y, uint8_t color)
 {
@@ -56,6 +110,21 @@ int main()
     vector<uint8_t> pixels(size);     // bellekte 1440x1080x3 baytlık alan oluştur
     file.read(reinterpret_cast<char*>(pixels.data()), size); //file.read(adres, kaç_bayt)
 
+    detect_staves(pixels);
+    cout<<endl;
+    detect_x(pixels);
+
+    for(int i=0; i<5; i++)
+    {
+        for(int x=idk[i].xStart; x<=idk[i].xEnd;x+=20)
+        {
+            draw_ellipse(pixels, x, idk[i].trebleY, 6, 4);
+            draw_ellipse(pixels, x, idk[i].bassY, 6, 4);
+
+            draw_stem(pixels, x+5, idk[i].trebleY-25, idk[i].trebleY, 2);
+            draw_stem(pixels, x+5, idk[i].bassY-25, idk[i].bassY, 2);
+        }
+    }
     draw_ellipse(pixels, 500, 300, 6, 4);
     draw_stem(pixels, 505, 265, 300, 2);
 
