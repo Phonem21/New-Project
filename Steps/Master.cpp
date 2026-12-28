@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-
+//
 using namespace std;
 
 void set_pixel(vector<uint8_t>& pixels, int x, int y, uint8_t color)
