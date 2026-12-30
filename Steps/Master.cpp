@@ -101,32 +101,63 @@ int main()
     ifstream file("build/sheet_bg.rgb", ios::binary); //dosya okuması
     if(!file) //dosya açık mı değil mi kontrolü
     {
-        cout<<"File not open. \n";
+        cout<<"Sheet file not open. \n";
         return 1;
     }
     ofstream out("build/cikti.ppm", ios::binary); //yeni dosya üret
+
+    ifstream file2("build/test_frame.gray", ios::binary);
+    if(!file2)
+    {
+        cout<<"Test frame file not open. \n";
+        return 1;
+    }
     
+    size_t size_gray = 480 * 360 * 1;
+    vector<uint8_t> pixel_gray(size_gray);
+
     size_t size = 1440 * 1080 * 3; 
     vector<uint8_t> pixels(size);     // bellekte 1440x1080x3 baytlık alan oluştur
+
     file.read(reinterpret_cast<char*>(pixels.data()), size); //file.read(adres, kaç_bayt)
+    file2.read(reinterpret_cast<char*>(pixel_gray.data()), size_gray);
 
-    detect_staves(pixels);
-    cout<<endl;
-    detect_x(pixels);
+    //detect_staves(pixels);
+    //cout<<endl;
+    //detect_x(pixels);
 
-    for(int i=0; i<5; i++)
+    for(int i=0; i<5; i++)//i=stave numarası
     {
         for(int x=idk[i].xStart; x<=idk[i].xEnd;x+=20)
         {
-            draw_ellipse(pixels, x, idk[i].trebleY, 6, 4);
+            /*draw_ellipse(pixels, x, idk[i].trebleY, 6, 4);
             draw_ellipse(pixels, x, idk[i].bassY, 6, 4);
 
             draw_stem(pixels, x+5, idk[i].trebleY-25, idk[i].trebleY, 2);
-            draw_stem(pixels, x+5, idk[i].bassY-25, idk[i].bassY, 2);
+            draw_stem(pixels, x+5, idk[i].bassY-25, idk[i].bassY, 2);*/
+            for(int y=0; y<9;y++)
+            {
+                double realTrebleY=idk[i].trebleY + y * 4.5;
+                double realBassY = idk[i].bassY + y * 4.5;
+                int u = x / 3;
+                int v_treble = realTrebleY / 3;
+                int v_bass = realBassY / 3;
+                if (pixel_gray[v_treble * 480 + u] < 128)
+                {
+                    draw_ellipse(pixels, x, realTrebleY, 6, 4);
+                    draw_stem(pixels, x+5, realTrebleY-25, realTrebleY, 2);
+                }
+                if (pixel_gray[v_bass * 480 + u] < 128)
+                {
+                    draw_stem(pixels, x+5, realBassY-25, realBassY, 2);
+                    draw_ellipse(pixels, x, realBassY, 6, 4);
+                }
+            }
         }
     }
-    draw_ellipse(pixels, 500, 300, 6, 4);
-    draw_stem(pixels, 505, 265, 300, 2);
+    //draw_ellipse(pixels, 500, 300, 6, 4);
+    //draw_stem(pixels, 505, 265, 300, 2);
+    
 
     out<<"P6\n1440 1080\n255\n";//header oluşturma
     out.write(reinterpret_cast<const char*>(pixels.data()), size);
