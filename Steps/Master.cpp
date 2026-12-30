@@ -58,7 +58,25 @@ void detect_x(const vector<uint8_t>& pixels)
     }   
 }
 
-
+bool is_dark(const vector<uint8_t>& frame, int u, int v)
+{
+    for(int du=-1;du<2;du++)
+    {
+        for(int dv=-1; dv<2;dv++)
+        {
+            int nu = du + u;
+            int nv = dv + v;
+            if (nu >= 0 && nu < 480 && nv >= 0 && nv < 360)
+            {
+                if(frame[nv * 480 + nu] < 128)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
 
 void set_pixel(vector<uint8_t>& pixels, int x, int y, uint8_t color)
 {
@@ -96,6 +114,32 @@ void draw_stem(vector<uint8_t>& pixels, int x, int y1, int y2, int thickness)
     return;
 }
 
+void draw_ledger(vector<uint8_t>& pixels, int x1, int x2, int y, int thickness)
+{
+    for (int x = x1; x<x2;x++)
+    {
+        for(int t = 0; t<thickness;t++)
+        {
+            set_pixel(pixels, x, y+t, 0);
+        }
+    }
+    return;
+}
+
+void draw_beam(vector<uint8_t>& pixels,int x1,int y1,int x2,int y2,int thickness)
+{
+    double m = double(y2-y1)/(x2-x1);
+    for(int x=x1; x<x2; x++)
+    {
+        for(int t=0; t<thickness; t++)
+        {
+            double y = m*(x-x1)+y1;
+            set_pixel(pixels, x, y+t, 0);
+        }
+    }
+    return;
+}
+
 int main()
 {
     ifstream file("build/sheet_bg.rgb", ios::binary); //dosya okuması
@@ -128,31 +172,73 @@ int main()
 
     for(int i=0; i<5; i++)//i=stave numarası
     {
+        bool prevHasTreble = false, prevHasBass = false;
+        int prevTrebleStemY = 0, prevBassStemY = 0;
         for(int x=idk[i].xStart; x<=idk[i].xEnd;x+=20)
         {
-            /*draw_ellipse(pixels, x, idk[i].trebleY, 6, 4);
-            draw_ellipse(pixels, x, idk[i].bassY, 6, 4);
-
-            draw_stem(pixels, x+5, idk[i].trebleY-25, idk[i].trebleY, 2);
-            draw_stem(pixels, x+5, idk[i].bassY-25, idk[i].bassY, 2);*/
-            for(int y=0; y<9;y++)
+            bool hasTreble = false, hasBass = false;
+            int trebleTopY, trebleBottomY, bassTopY, bassBottomY;
+            for(int y=-2; y<11;y++)
             {
                 double realTrebleY=idk[i].trebleY + y * 4.5;
                 double realBassY = idk[i].bassY + y * 4.5;
                 int u = x / 3;
                 int v_treble = realTrebleY / 3;
                 int v_bass = realBassY / 3;
-                if (pixel_gray[v_treble * 480 + u] < 128)
+
+                
+
+                if (is_dark(pixel_gray, u, v_treble))
                 {
+                    if (y == -2 || y == 10)
+                    {
+                        draw_ledger(pixels, x - 9, x + 9, realTrebleY,2);
+                    }
                     draw_ellipse(pixels, x, realTrebleY, 6, 4);
-                    draw_stem(pixels, x+5, realTrebleY-25, realTrebleY, 2);
+                    if(!hasTreble)
+                    {
+                        hasTreble = true;
+                        trebleTopY = realTrebleY;                        
+                    }
+                    trebleBottomY = realTrebleY;
                 }
-                if (pixel_gray[v_bass * 480 + u] < 128)
+                if (is_dark(pixel_gray, u, v_bass))
                 {
-                    draw_stem(pixels, x+5, realBassY-25, realBassY, 2);
+                    if (y == -2 || y == 10)
+                    {
+                        draw_ledger(pixels, x - 9, x + 9, realBassY,2);
+                    }
+                    if(!hasBass)
+                    {
+                        hasBass = true;
+                        bassTopY = realBassY;
+                    }
+                    bassBottomY = realBassY;
+                    
                     draw_ellipse(pixels, x, realBassY, 6, 4);
                 }
             }
+            if(hasTreble)
+            {
+                draw_stem(pixels, x + 5, trebleTopY - 18, trebleBottomY, 2);
+            }
+            if(hasBass)
+            {
+                draw_stem(pixels, x + 5, bassTopY - 18, bassBottomY, 2);
+            }
+            //==============================================================================
+            if (hasTreble && prevHasTreble) 
+            {
+                draw_beam(pixels, x - 20 + 5, prevTrebleStemY, x + 5, trebleTopY - 18, 4);
+            }
+            if (hasBass && prevHasBass)
+            {
+                draw_beam(pixels, x - 20 + 5, prevBassStemY, x + 5, bassTopY - 18, 4);
+            }
+            prevHasTreble = hasTreble;
+            prevTrebleStemY = trebleTopY - 18;
+            prevHasBass = hasBass;
+            prevBassStemY = bassTopY - 18;
         }
     }
     //draw_ellipse(pixels, 500, 300, 6, 4);
